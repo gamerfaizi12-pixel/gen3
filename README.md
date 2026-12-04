@@ -2,7 +2,7 @@
 
 A minimal, phone-first image studio (Gemini-style UI) in front of **ComfyUI + Qwen Image Edit**, made to run on Google Colab.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/YOUR-USERNAME/lumen-studio/blob/main/notebooks/Lumen_Colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/gamerfaizi12-pixel/gen3/blob/main/notebooks/Lumen_Colab.ipynb)
 
 **Features**
 
