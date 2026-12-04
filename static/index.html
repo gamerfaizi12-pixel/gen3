@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lumen Image Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#131314">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
+<style>
+/* VOICE: quiet, assistant-like, Gemini-style calm surfaces
+   IDEA: a chat that answers in pictures, plus a pocket studio: uploads, workflows, batch queue, prompt notebook
+   PICTURE: the generated images themselves, large; workflow input tiles you tap to fill
+   COLOUR and TYPE: white / near-black grounds, soft grey surfaces, one blue-violet-rose sparkle gradient; Outfit
+   LAYOUT: phone column max 480px, top bar, bottom nav, floating composer / run bar, bottom sheets for every choice */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131314);--sf:light-dark(#f0f4f9,#1e1f20);--sf2:light-dark(#e3e9f1,#2b2d30);
+--ink:light-dark(#1f1f1f,#e3e3e3);--mut:light-dark(#5f6368,#9aa0a6);--line:light-dark(#dde3ea,#3c4043);
+--acc:light-dark(#0b57d0,#a8c7fa);--accInk:light-dark(#fff,#062e6f);
+--ton:light-dark(#d3e3fd,#004a77);--tonInk:light-dark(#041e49,#c2e7ff);
+--grad:linear-gradient(74deg,#4285f4 0%,#9b72cb 45%,#d96570 80%);--nav:calc(64px + env(safe-area-inset-bottom))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:light-dark(#e9eef6,#0b0b0c);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden}
+.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-weight:400;font-style:normal;display:inline-block;width:1em;overflow:hidden;white-space:nowrap;user-select:none;flex:none}
+.app{position:relative;max-width:480px;height:100%;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:active,.ib:hover{background:var(--sf)}
+header{display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 6px) 8px 4px}
+.brand{display:flex;align-items:center;gap:2px;padding:8px 10px;border-radius:12px;font-size:20px;font-weight:500}
+.brand:hover{background:var(--sf)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:600;font-size:15px;margin-right:6px}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.view{display:none;padding:8px 16px calc(var(--nav) + 120px)}.view.on{display:block}
+h2{font-size:26px;font-weight:500;margin:6px 4px 12px;line-height:1.1}
+.th{display:flex;align-items:center;gap:6px;margin:0 0 8px}.th h2{margin:0;flex:1}
+.sub{color:var(--mut);font-size:14px;margin:-6px 4px 14px}
+/* bottom nav */
+.bnav{position:absolute;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);background:light-dark(#f3f6fb,#1b1c1d);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:10}
+.bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:500;color:var(--mut)}
+.bnav i{display:grid;place-items:center;width:56px;height:30px;border-radius:15px;font-style:normal;transition:background .2s}
+.bnav .sel{color:var(--ink)}.bnav .sel i{background:var(--ton);color:var(--tonInk)}.bnav .sel .ms{font-variation-settings:'FILL' 1}
+/* greeting */
+.hello{padding:9vh 8px 22px}
+.hello h1{margin:0;font-size:38px;line-height:1.1;font-weight:500;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content;max-width:100%}
+.hello p{margin:6px 0 0;font-size:30px;line-height:1.15;color:light-dark(#c4c7c5,#444746);font-weight:500}
+.sugg{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 24px 8px;scrollbar-width:none}
+.sugg button{flex:none;scroll-snap-align:start;width:172px;min-height:128px;text-align:left;background:var(--sf);border-radius:18px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;font-size:15px;line-height:1.35}
+.sugg .ms{align-self:flex-end;background:var(--bg);border-radius:50%;padding:8px;width:40px;font-size:22px}
+/* chat */
+.msg{margin:18px 0}
+.u{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.u .b{background:var(--sf2);padding:10px 16px;border-radius:20px 4px 20px 20px;max-width:85%;overflow-wrap:anywhere}
+.u .ths{display:flex;gap:6px}.u img{width:84px;height:84px;object-fit:cover;border-radius:14px}
+.a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px}
+.spark{width:28px;height:28px;margin-top:2px}
+.a .t{margin:4px 0 10px}
+.res{display:grid;gap:6px}.res.n2{grid-template-columns:1fr 1fr}
+.card{border-radius:18px;overflow:hidden;background:var(--sf);position:relative;display:block;width:100%}
+.card img{display:block;width:100%;height:auto}
+.load{aspect-ratio:var(--ar,1);background:linear-gradient(100deg,var(--sf) 30%,var(--sf2) 50%,var(--sf) 70%) 0 0/300% 100%;animation:sh 1.4s linear infinite;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;padding:8px}
+@keyframes sh{to{background-position:-300% 0}}
+.spin{animation:rot 1.6s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.acts{display:flex;gap:2px;margin-top:6px;margin-left:-8px;flex-wrap:wrap}
+.acts .ib{width:40px;height:40px;color:var(--mut)}.acts .ms{font-size:20px}
+.err{color:#d93025;font-size:14px;margin:4px 0}
+/* composer */
+.dock{position:absolute;left:0;right:0;bottom:var(--nav);padding:10px 10px 10px;background:linear-gradient(transparent,var(--bg) 26%);z-index:5}
+.pill{background:var(--sf);border-radius:28px;padding:8px 6px 6px}
+.att{display:none;gap:8px;padding:4px 8px 8px}.att.on{display:flex}
+.att div{position:relative}.att img{width:60px;height:60px;object-fit:cover;border-radius:12px;display:block}
+.att button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}.att .ms{font-size:16px}
+#ta{width:100%;border:0;background:none;resize:none;outline:0;padding:6px 10px;font-size:16px;max-height:140px;display:block}
+textarea::placeholder,input::placeholder{color:var(--mut)}
+.row{display:flex;align-items:center;gap:2px}
+.chip{height:36px;padding:0 10px;border-radius:18px;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}
+.chip .ms{font-size:18px}
+.chip:hover{background:var(--sf2)}.chip.sel{background:var(--ton);color:var(--tonInk)}
+.send{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-left:auto;background:var(--sf2);color:var(--mut);transition:background .2s;flex:none}
+.send.go{background:var(--acc);color:var(--accInk)}
+/* chips rows, segmented */
+.seg{display:flex;gap:8px;margin:0 -16px 14px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.seg button{border:1px solid var(--line);height:36px;padding:0 14px;border-radius:10px;font-size:14px;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px}
+.seg button .ms{font-size:18px}
+.seg button.sel{background:var(--ton);border-color:transparent;color:var(--tonInk)}
+/* grids */
+.grid{columns:2;column-gap:8px}
+.grid>button{display:block;width:100%;margin:0 0 8px;break-inside:avoid;border-radius:16px;overflow:hidden;position:relative;background:var(--sf)}
+.grid img{display:block;width:100%}
+.tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
+.sq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sq>button{aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--sf);position:relative}
+.sq img{width:100%;height:100%;object-fit:cover;display:block}
+.sq .sel::after{content:'check_circle';font-family:'Material Symbols Rounded';position:absolute;top:6px;right:6px;color:#fff;font-size:22px;text-shadow:0 1px 4px #0008}
+.sq .sel img{outline:3px solid var(--acc);outline-offset:-3px;border-radius:14px}
+.addtile{display:grid!important;place-items:center;align-content:center;gap:4px;border:2px dashed var(--line);background:none!important;color:var(--mut);font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:50px 20px}.empty .ms{font-size:48px;display:block;margin:0 auto 10px;opacity:.6}
+.bar{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-height:40px}
+.bar span{flex:1;color:var(--mut);font-size:14px}
+/* prompts */
+.search{display:flex;align-items:center;gap:8px;background:var(--sf);border-radius:28px;padding:0 6px 0 16px;margin-bottom:12px}
+.search input{flex:1;border:0;background:none;outline:0;height:48px;font-size:16px}
+.pc{background:var(--sf);border-radius:18px;padding:14px 14px 6px;margin-bottom:10px}
+.pc h3{margin:0;font-size:16px;font-weight:500;display:flex;align-items:center;gap:8px}
+.pc h3 small{margin-left:auto;font-size:12px;font-weight:500;color:var(--mut);background:var(--bg);padding:2px 8px;border-radius:8px;white-space:nowrap}
+.pc p{margin:6px 0 4px;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pc .acts{margin-left:-10px}.use{margin-left:auto;color:var(--acc);font-weight:500;font-size:14px;padding:0 14px;height:40px;border-radius:20px}
+.use:hover{background:var(--bg)}
+.fab{position:absolute;right:16px;bottom:calc(var(--nav) + 16px);height:56px;padding:0 20px 0 16px;border-radius:18px;background:var(--ton);color:var(--tonInk);display:none;align-items:center;gap:8px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:6}
+.fab.on{display:flex}
+/* workflows */
+.wfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.wfc{background:var(--sf);border-radius:20px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;position:relative}
+.wfc .ic{width:100%;aspect-ratio:16/10;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--g)}
+.wfc .ic .ms{font-size:36px}
+.wfc b{font-weight:500;font-size:15px;line-height:1.25}.wfc small{color:var(--mut);font-size:12.5px;line-height:1.3}
+.wfc.soon{opacity:.62}.wfc .pill2{position:absolute;top:18px;right:18px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:2px 8px;border-radius:8px}
+.feat{grid-column:1/-1;flex-direction:row;align-items:center}
+.feat .ic{width:88px;aspect-ratio:1;flex:none}
+/* workflow runner */
+.card2{background:var(--sf);border-radius:22px;padding:14px;margin-bottom:12px}
+.card2>.lb{display:flex;align-items:center;gap:8px;font-weight:500;margin:0 2px 10px}
+.card2>.lb .n{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px}
+.card2>.lb small{margin-left:auto;color:var(--mut);font-weight:400;font-size:13px}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;gap:6px}
+.slots.one{grid-template-columns:minmax(0,1fr)}
+.slot{aspect-ratio:3/4;border-radius:18px;background:var(--bg);border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);font-size:13px;text-align:center;padding:10px;position:relative;overflow:hidden;width:100%}
+.slots.one .slot{aspect-ratio:4/3}
+.slot b{color:var(--ink);font-weight:500;font-size:14px}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot.f{border:0}
+.slot .lbl{position:absolute;left:8px;top:8px;max-width:calc(100% - 52px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:8px;z-index:1}
+.slot .x{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;z-index:1}.slot .x .ms{font-size:18px}
+.swap{width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.wta{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:12px 14px;font-size:16px;outline:0;resize:vertical;min-height:110px;display:block}
+.wta:focus{border-color:var(--acc)}
+.snips{display:flex;gap:6px;overflow-x:auto;margin:10px -14px 0;padding:0 14px;scrollbar-width:none}
+.snips button{flex:none;height:34px;padding:0 12px;border-radius:17px;background:var(--bg);font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.snips .ms{font-size:16px;color:var(--acc)}
+.ctl{padding:8px 2px}
+.ctlh{display:flex;align-items:center;gap:8px}.ctlh>span{flex:1;font-size:15px}.ctlh small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
+.stp{display:flex;align-items:center;background:var(--bg);border-radius:22px}
+.stp button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+.stp button:active{background:var(--sf2)}
+.stp output,.stp input{width:58px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;border:0;background:none;outline:0;font-size:16px;-moz-appearance:textfield}
+.stp input::-webkit-inner-spin-button{display:none}
+input[type=range]{width:100%;margin:10px 0 2px;accent-color:var(--acc);height:28px}
+.sz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.sz label{background:var(--bg);border-radius:14px;padding:6px 6px 6px 12px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.sz .stp{background:none;margin-left:auto}.sz .stp button{width:34px;height:34px}.sz .stp input{width:50px}
+.sz label.off{opacity:.5;pointer-events:none}
+.seed{display:flex;gap:8px;align-items:center}
+.seed input{flex:1;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;outline:0;font-variant-numeric:tabular-nums}
+.seed .ib{background:var(--bg)}
+.tog{display:flex;align-items:center;gap:10px;width:100%;padding:10px 2px;text-align:left;font-size:15px}
+.tog .sw{margin-left:auto;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;transition:.2s;flex:none}
+.tog .sw::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tog.on .sw{background:var(--acc)}.tog.on .sw::after{left:24px;background:var(--accInk)}
+details.adv>summary{list-style:none;display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;min-height:44px;padding:0 2px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary .ms:last-child{margin-left:auto;transition:.2s}details.adv[open]>summary .ms:last-child{transform:rotate(180deg)}
+.runbar{position:absolute;left:0;right:0;bottom:var(--nav);padding:12px 16px;background:linear-gradient(transparent,var(--bg) 30%);z-index:5;display:none}
+.runbar.on{display:block}
+.big{width:100%;height:56px;border-radius:28px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.big:disabled{opacity:.45}
+.big.stop{background:#d93025;color:#fff}
+/* batch */
+.qhead{display:flex;align-items:center;gap:10px;margin:16px 2px 8px}.qhead b{font-weight:500;flex:1}
+.prog{height:6px;border-radius:3px;background:var(--sf2);overflow:hidden;margin:0 2px 12px}.prog i{display:block;height:100%;background:var(--grad);width:0;transition:width .3s}
+.qi{display:flex;gap:12px;align-items:center;padding:8px;border-radius:16px;background:var(--sf);margin-bottom:8px}
+.qi .q{width:64px;height:64px;border-radius:12px;flex:none;overflow:hidden;background:var(--sf2);display:grid;place-items:center;color:var(--mut)}
+.qi .q img{width:100%;height:100%;object-fit:cover}.qi .q.load{aspect-ratio:auto}
+.qi p{margin:0;font-size:14px;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qi small{display:block;color:var(--mut);font-size:12px}
+/* drawer */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:82%;max-width:340px;background:var(--bg);z-index:21;transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,0,0,1);padding:calc(env(safe-area-inset-top) + 12px) 12px 16px;display:flex;flex-direction:column;gap:2px;border-radius:0 24px 24px 0}
+.drawer.on{transform:none}
+.nav{display:flex;align-items:center;gap:14px;height:50px;padding:0 16px;border-radius:25px;font-size:15px;font-weight:500;text-align:left;width:100%}
+.nav:hover{background:var(--sf)}
+.dl{font-size:13px;color:var(--mut);padding:16px 16px 6px}
+.rec{overflow-y:auto;flex:1}
+.rec .nav{font-weight:400;height:42px;gap:12px}.rec .nav span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* sheets */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,0,0,1);max-height:92%;overflow-y:auto}
+.sheet.on{transform:none}
+.grab{width:32px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
+.sheet h3{margin:0 0 14px;font-size:22px;font-weight:500}
+.f{display:block;margin-bottom:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 4px}
+.f input,.f textarea,.f select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:16px;outline:0}
+.f input:focus,.f textarea:focus,.f select:focus{border-color:var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.btn{height:44px;padding:0 22px;border-radius:22px;font-weight:500;font-size:15px}
+.btn.p{background:var(--acc);color:var(--accInk)}.btn.s{color:var(--acc)}
+.opt{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:16px;text-align:left}
+.opt:hover{background:var(--sf)}.opt b{font-weight:500;display:block}.opt small{color:var(--mut);font-size:13px;display:block}
+.opt .ck{margin-left:auto;color:var(--acc);visibility:hidden}.opt.sel .ck{visibility:visible}
+.viewer img{width:100%;border-radius:20px;display:block;background:var(--sf)}
+.viewer p{color:var(--mut);font-size:14px;margin:12px 4px}
+.vact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vact button{background:var(--sf);border-radius:16px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
+.vact .ms{font-size:22px}
+.recsrc{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.recsrc img{width:72px;height:72px;border-radius:14px;object-fit:cover;flex:none}
+.recsrc small{color:var(--mut);font-size:13px}
+.note{font-size:13px;color:var(--mut);margin:-4px 4px 14px}
+.toast{position:absolute;left:50%;bottom:calc(var(--nav) + 100px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:40;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:370px){.chip{padding:0 8px}.chip .lbl2{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <button class="ib" id="menuBtn" aria-label="Open menu"><span class="ms">menu</span></button>
+    <button class="brand" id="modelBtn">Lumen <span class="ms" style="font-size:20px">arrow_drop_down</span></button>
+    <span style="flex:1"></span>
+    <button class="ib" id="newBtn" aria-label="New chat"><span class="ms">edit_square</span></button>
+    <div class="av" aria-hidden="true">Y</div>
+  </header>
+
+  <main id="main">
+    <!-- CREATE -->
+    <section class="view on" id="v-create">
+      <div id="intro">
+        <div class="hello"><h1>Hello, creator</h1><p>What should we make today?</p></div>
+        <div class="sugg" id="sugg"></div>
+      </div>
+      <div id="chat"></div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="view" id="v-gallery">
+      <h2>Gallery</h2>
+      <div class="seg" id="gFilter"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <!-- UPLOADS -->
+    <section class="view" id="v-uploads">
+      <div class="th"><h2>Uploads</h2><button class="chip" id="upSelBtn"><span class="ms">checklist</span>Select</button></div>
+      <p class="sub">Your own photos — use them to edit, as references, or in workflows.</p>
+      <div class="bar" id="upBar" hidden><span id="upCount">0 selected</span><button class="chip" id="upDel"><span class="ms">delete</span>Delete</button><button class="chip" id="upDone">Done</button></div>
+      <div class="sq" id="upGrid"></div>
+    </section>
+
+    <!-- WORKFLOWS -->
+    <section class="view" id="v-workflows">
+      <h2>Workflows</h2>
+      <p class="sub">Ready-made pipelines. Pick one, add your images, tap generate.</p>
+      <div class="wfg" id="wfGrid"></div>
+    </section>
+
+    <!-- WORKFLOW RUNNER -->
+    <section class="view" id="v-wf">
+      <div class="th"><button class="ib" id="wfBack" aria-label="Back to workflows"><span class="ms">arrow_back</span></button><div style="flex:1"><h2 id="wfName" style="margin:0"></h2><small id="wfSub" style="color:var(--mut)"></small></div><button class="ib" id="wfReset" aria-label="Reset to defaults"><span class="ms">restart_alt</span></button></div>
+      <div id="wfBody"></div>
+      <div id="wfOut"></div>
+    </section>
+
+    <!-- BATCH -->
+    <section class="view" id="v-batch">
+      <div class="th"><button class="ib" data-back aria-label="Back"><span class="ms">arrow_back</span></button><h2>Batch create</h2></div>
+      <div class="card2">
+        <div class="lb"><span class="n">1</span>Prompts<small id="bLines">0 prompts</small></div>
+        <textarea class="wta" id="bText" rows="6" placeholder="One prompt per line&#10;A red fox in fresh snow&#10;A glass teapot on a sunny windowsill"></textarea>
+        <div class="snips"><button id="bFromLib"><span class="ms">bookmark</span>Add saved prompt</button><button id="bClear"><span class="ms">backspace</span>Clear</button></div>
+      </div>
+      <div class="card2">
+        <div class="lb"><span class="n">2</span>Options</div>
+        <label class="f" style="margin-bottom:8px"><span>Added to every prompt (optional)</span><input id="bSuffix" placeholder="soft film photo, 35mm, natural light"></label>
+        <div class="ctl"><div class="ctlh"><span>Images per prompt</span><div class="stp"><button data-bc="-1" aria-label="Fewer">−</button><output id="bCount">1</output><button data-bc="1" aria-label="More">+</button></div></div></div>
+        <div style="font-size:15px;margin:6px 2px 8px">Aspect ratio</div>
+        <div class="seg" id="bAr" style="margin-bottom:6px"></div>
+      </div>
+      <div id="bQueue"></div>
+    </section>
+
+    <!-- PROMPTS -->
+    <section class="view" id="v-prompts">
+      <h2>Prompts</h2>
+      <label class="search"><span class="ms" style="color:var(--mut)">search</span><input id="pq" placeholder="Search your prompts" aria-label="Search prompts"></label>
+      <div class="seg" id="pFilter"></div>
+      <div id="plist"></div>
+    </section>
+  </main>
+
+  <div class="dock" id="dock">
+    <div class="pill">
+      <div class="att" id="att"></div>
+      <textarea id="ta" rows="1" placeholder="Describe an image to create"></textarea>
+      <div class="row">
+        <button class="ib" id="addBtn" aria-label="Add image"><span class="ms">add</span></button>
+        <button class="chip sel" id="modeChip"><span class="ms">auto_awesome</span><span id="modeTxt">Create</span></button>
+        <button class="chip" id="arChip" aria-label="Aspect ratio"><span class="ms">aspect_ratio</span><span id="arTxt">1:1</span></button>
+        <button class="chip" id="cntChip" aria-label="Number of images"><span class="ms">filter_none</span><span id="cntTxt">1</span></button>
+        <button class="ib" id="libBtn" aria-label="Insert saved prompt"><span class="ms">bookmark</span></button>
+        <button class="send" id="send" aria-label="Generate"><span class="ms">arrow_upward</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="runbar" id="runbar"><button class="big" id="runBtn"></button></div>
+  <button class="fab" id="fab"><span class="ms" id="fabIc">add</span><span id="fabTx">New prompt</span></button>
+
+  <nav class="bnav" id="bnav">
+    <button data-go="create"><i><span class="ms">auto_awesome</span></i>Create</button>
+    <button data-go="gallery"><i><span class="ms">photo_library</span></i>Gallery</button>
+    <button data-go="uploads"><i><span class="ms">cloud_upload</span></i>Uploads</button>
+    <button data-go="workflows"><i><span class="ms">account_tree</span></i>Workflows</button>
+    <button data-go="prompts"><i><span class="ms">bookmarks</span></i>Prompts</button>
+  </nav>
+
+  <input type="file" id="file" accept="image/*" hidden>
+  <input type="file" id="files" accept="image/*" multiple hidden>
+
+  <div class="scrim" id="scrim"></div>
+  <nav class="drawer" id="drawer">
+    <button class="nav" id="dNew"><span class="ms">edit_square</span>New chat</button>
+    <button class="nav" data-dgo="batch"><span class="ms">dynamic_feed</span>Batch create</button>
+    <button class="nav" data-dgo="workflows"><span class="ms">account_tree</span>Workflows</button>
+    <button class="nav" data-dgo="uploads"><span class="ms">cloud_upload</span>Uploads</button>
+    <div class="dl">Recent</div>
+    <div class="rec" id="rec"></div>
+    <button class="nav" id="setBtn"><span class="ms">settings</span>Settings &amp; model</button>
+  </nav>
+
+  <!-- sheets -->
+  <div class="sheet" id="sh-model"><div class="grab"></div><h3>Choose model</h3><div id="models"></div>
+    <p class="note" style="margin-top:10px">Connect your own backend (Colab, Replicate, ComfyUI) in Settings.</p></div>
+
+  <div class="sheet" id="sh-ar"><div class="grab"></div><h3>Aspect ratio</h3><div id="ars"></div></div>
+
+  <div class="sheet" id="sh-set"><div class="grab"></div><h3>Settings</h3>
+    <label class="f"><span>Backend endpoint (empty = demo mode)</span><input id="sEp" placeholder="https://xxxx.ngrok-free.app/generate" inputmode="url"></label>
+    <label class="f"><span>API key (optional, sent as Bearer token)</span><input id="sKey" type="password" autocomplete="off"></label>
+    <label class="f"><span>Negative prompt for Create</span><textarea id="sNeg" rows="2" placeholder="blurry, low quality, watermark"></textarea></label>
+    <div class="two">
+      <label class="f"><span>Steps</span><input id="sSteps" type="number" min="1" max="150" inputmode="numeric"></label>
+      <label class="f"><span>CFG</span><input id="sCfg" type="number" step="0.5" min="0" max="30" inputmode="decimal"></label>
+    </div>
+    <div class="two">
+      <label class="f"><span>Seed (-1 = random)</span><input id="sSeed" type="number" inputmode="numeric"></label>
+      <label class="f"><span>Edit strength</span><input id="sStr" type="number" step="0.05" min="0" max="1" inputmode="decimal"></label>
+    </div>
+    <div class="btns"><button class="btn s" id="clearAll">Clear data</button><button class="btn p" id="saveSet">Save</button></div>
+  </div>
+
+  <div class="sheet" id="sh-prompt"><div class="grab"></div><h3 id="pTitle">New prompt</h3>
+    <label class="f"><span>Title</span><input id="pName" placeholder="Moody portrait"></label>
+    <label class="f"><span>Prompt</span><textarea id="pText" rows="4" placeholder="Describe the image…"></textarea></label>
+    <label class="f"><span>Category</span><input id="pTag" placeholder="Portrait" list="tags"></label><datalist id="tags"></datalist>
+    <div class="btns"><button class="btn s" data-close>Cancel</button><button class="btn p" id="pSave">Save prompt</button></div>
+  </div>
+
+  <div class="sheet" id="sh-lib"><div class="grab"></div><h3>Saved prompts</h3><div id="libList"></div></div>
+
+  <div class="sheet" id="sh-pick"><div class="grab"></div><h3 id="pickTitle">Choose image</h3>
+    <div class="seg" id="pickTabs"></div><div class="sq" id="pickGrid"></div></div>
+
+  <div class="sheet" id="sh-up"><div class="grab"></div><img id="uImg" alt="" style="width:100%;border-radius:20px;display:block;margin-bottom:12px;max-height:50vh;object-fit:contain;background:var(--sf)">
+    <div class="vact">
+      <button id="uEdit"><span class="ms">brush</span>Edit</button>
+      <button id="uWf"><span class="ms">account_tree</span>Workflow</button>
+      <button id="uDel"><span class="ms">delete</span>Delete</button>
+    </div></div>
+
+  <div class="sheet viewer" id="sh-view"><div class="grab"></div><img id="vImg" alt=""><p id="vTxt"></p>
+    <div class="vact">
+      <button id="vRec"><span class="ms">autorenew</span>Recreate</button>
+      <button id="vEdit"><span class="ms">brush</span>Edit</button>
+      <button id="vUse"><span class="ms">input</span>Use prompt</button>
+      <button id="vSave"><span class="ms">bookmark_add</span>Save prompt</button>
+      <button id="vDl"><span class="ms">download</span>Download</button>
+      <button id="vDel"><span class="ms">delete</span>Delete</button>
+    </div></div>
+
+  <div class="sheet" id="sh-rec"><div class="grab"></div><h3>Recreate</h3>
+    <div class="recsrc" id="recSrc"></div>
+    <label class="f"><span>Prompt</span><textarea id="recText" rows="4"></textarea></label>
+    <div style="font-size:13px;color:var(--mut);margin:0 4px 8px">Add a twist (optional)</div>
+    <div class="seg" id="recTw"></div>
+    <div class="ctl"><div class="ctlh"><span>Variations</span><div class="stp"><button data-rc="-1" aria-label="Fewer">−</button><output id="recCount">2</output><button data-rc="1" aria-label="More">+</button></div></div></div>
+    <button class="tog" id="recSeed"><span>Keep the same seed<small id="recSeedTx" style="display:block;color:var(--mut);font-size:12px"></small></span><span class="sw"></span></button>
+    <div class="btns"><button class="btn s" data-close>Cancel</button><button class="btn p" id="recGo">Recreate</button></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rseed=()=>Math.floor(Math.random()*2147483647);
+const SPARK='<svg class="spark" viewBox="0 0 28 28"><defs><linearGradient id="sg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4285f4"/><stop offset=".5" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><path fill="url(#sg)" d="M14 28C14 26 13.6 24.2 12.9 22.5 12.2 20.8 11.2 19.3 10 18 8.7 16.8 7.2 15.8 5.5 15.1 3.8 14.4 2 14 0 14 2 14 3.8 13.6 5.5 12.9 7.2 12.2 8.7 11.2 10 10 11.2 8.7 12.2 7.2 12.9 5.5 13.6 3.8 14 2 14 0 14 2 14.4 3.8 15.1 5.5 15.8 7.2 16.8 8.7 18 10 19.3 11.2 20.8 12.2 22.5 12.9 24.2 13.6 26 14 28 14 26 14 24.2 14.4 22.5 15.1 20.8 15.8 19.3 16.8 18 18 16.8 19.3 15.8 20.8 15.1 22.5 14.4 24.2 14 26 14 28Z"/></svg>';
+
+/* ---------- storage: IndexedDB for images, localStorage for small things ---------- */
+const DB={db:null,
+  open(){return new Promise(r=>{try{const q=indexedDB.open('lumen',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})},
+  get(k,d){return new Promise(r=>{if(!this.db)return r(d);try{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result??d);q.onerror=()=>r(d)}catch(e){r(d)}})},
+  set(k,v){if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){toast('Could not save — storage full?')}}};
+
+/* ---------- data ---------- */
+const MODELS=[{id:'demo',name:'Demo',d:'Offline placeholder art, no backend'},{id:'custom',name:'My custom model',d:'Uses the endpoint in Settings'},{id:'qwen',name:'Qwen Image Edit',d:'Same endpoint; edits and workflows'}];
+const ARS=[['1:1',1,1],['3:4',3,4],['4:3',4,3],['9:16',9,16],['16:9',16,9]];
+const sizeFor=ar=>{const [,w,h]=ARS.find(a=>a[0]===ar)||ARS[0];const s=Math.sqrt(1048576/(w*h));return [Math.round(w*s/16)*16,Math.round(h*s/16)*16]};
+const CANVAS=[['match','Match reference'],['1:1',1024,1024],['3:4',880,1168],['4:3',1168,880],['9:16',768,1360],['16:9',1360,768],['custom','Custom']];
+const SAMPLERS=['euler','euler_ancestral','dpmpp_2m','dpmpp_2m_sde','res_multistep','uni_pc'], SCHED=['simple','normal','karras','beta','sgm_uniform'];
+const PRESETS=[['Quality',{steps:40,cfg:4}],['Balanced',{steps:20,cfg:2.5}],['Lightning 8-step',{steps:8,cfg:1}],['Lightning 4-step',{steps:4,cfg:1}]];
+const WF=[
+ {id:'qwen-face',name:'Face reference',sub:'Qwen Image Edit · 2 images',icon:'face_retouching_natural',g:'linear-gradient(135deg,#4285f4,#9b72cb)',ready:1,
+  slots:[{label:'Headshot',hint:'Clear, front-facing face'},{label:'Reference to copy',hint:'Pose, outfit, scene'}],
+  prompt:'Put the person from image 1 into image 2. Keep the exact face, identity, skin tone and hairstyle from image 1. Copy the pose, outfit, lighting, background and camera angle from image 2. Photorealistic, natural skin texture.',
+  snips:['Keep the exact face from image 1','Copy pose and outfit from image 2','Match the lighting of image 2','Keep the background of image 2','Same expression as image 1','Natural skin texture','Sharp focus on the eyes'],
+  d:{steps:40,cfg:4,size:'match',w:1024,h:1024,denoise:1,count:1,seed:-1,rand:1,sampler:'euler',scheduler:'simple',neg:'blurry, distorted face, deformed, extra fingers, low quality'}},
+ {id:'qwen-bg',name:'Background swap',sub:'Qwen Image Edit · 1 image',icon:'landscape',g:'linear-gradient(135deg,#0f9d58,#4285f4)',ready:1,
+  slots:[{label:'Your photo',hint:'Subject to keep'}],
+  prompt:'Replace the background with a sunlit seaside terrace at golden hour. Keep the person, face, pose and clothing exactly the same. Match lighting and shadows.',
+  snips:['Studio white backdrop','Busy city street at night','Soft blurred bokeh','Keep the person unchanged','Match lighting and shadows'],
+  d:{steps:30,cfg:4,size:'match',w:1024,h:1024,denoise:1,count:1,seed:-1,rand:1,sampler:'euler',scheduler:'simple',neg:'blurry, artifacts'}},
+ {id:'qwen-style',name:'Style copy',sub:'Qwen Image Edit · 2 images',icon:'palette',g:'linear-gradient(135deg,#d96570,#f4b400)',ready:1,
+  slots:[{label:'Your photo',hint:'Content to keep'},{label:'Style reference',hint:'Art style to copy'}],
+  prompt:'Redraw image 1 in the exact art style, colour palette and brushwork of image 2. Keep the composition and subject of image 1.',
+  snips:['Keep composition of image 1','Use the palette of image 2','Stronger brush strokes','Keep the face recognisable'],
+  d:{steps:30,cfg:4,size:'match',w:1024,h:1024,denoise:1,count:1,seed:-1,rand:1,sampler:'euler',scheduler:'simple',neg:''}},
+ {id:'tryon',name:'Outfit try-on',sub:'Person + garment',icon:'checkroom',g:'linear-gradient(135deg,#9b72cb,#d96570)'},
+ {id:'upscale',name:'Upscale 2×',sub:'Sharpen and enlarge',icon:'hd',g:'linear-gradient(135deg,#5f6368,#4285f4)'},
+ {id:'relight',name:'Relight',sub:'Change light direction',icon:'light_mode',g:'linear-gradient(135deg,#f4b400,#d96570)'},
+ {id:'erase',name:'Object remove',sub:'Paint to erase',icon:'ink_eraser',g:'linear-gradient(135deg,#0f9d58,#9b72cb)'},
+ {id:'group',name:'Group photo',sub:'Merge several people',icon:'groups',g:'linear-gradient(135deg,#4285f4,#0f9d58)'}];
+const TWISTS=['New camera angle','Different lighting','Another art style','More detail','New colour palette','Night time'];
+
+let S=lsGet('lm_set',{ep:'',key:'',neg:'',steps:30,cfg:7,seed:-1,str:.6,model:'demo',ar:'1:1',count:1});
+let P=lsGet('lm_prm',[
+ {id:'p1',t:'Neon street portrait',x:'Portrait of a woman in a rain-soaked neon alley, cinematic lighting, 85mm, shallow depth of field',c:'Portrait'},
+ {id:'p2',t:'Cozy cabin',x:'A small wooden cabin in a snowy pine forest at dusk, warm light in windows, soft painterly style',c:'Landscape'},
+ {id:'p3',t:'Product hero shot',x:'Minimal product photo of a matte ceramic bottle on travertine, soft shadows, studio light, beige palette',c:'Product'},
+ {id:'p4',t:'Face from headshot',x:'Put the person from image 1 into image 2. Keep the exact face and identity from image 1, copy pose, outfit and lighting from image 2.',c:'Edit'},
+ {id:'p5',t:'Make it anime',x:'Redraw this photo in a soft hand-painted anime style, keep composition and colours',c:'Edit'}]);
+let C=lsGet('lm_chats',[]); // [{id,title,msgs:[{r,t,ups:[],gids:[]}]}]
+let WS=lsGet('lm_wfs',{}); // per-workflow settings
+let G=[],U=[];
+let cur=null,mode='create',attach=null,gF='All',pF='All',editing=null,viewing=null,busy=false,upSel=null,upView=null,curWF=null,wfImgs={},libTarget='ta',recSrc=null,recCount=2,recSame=false,recTw=new Set();
+let BQ={jobs:[],running:false,stop:false},bCount=1,bAr='1:1';
+const toEl=el=>{const m=$('#main');m.scrollTo({top:el.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop-8,behavior:'smooth'})};
+const saveG=()=>DB.set('gal',G), saveU=()=>DB.set('up',U);
+
+/* ---------- UI helpers ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2000)}
+function openSheet(id){closeAll();$('#'+id).classList.add('on');$('#scrim').classList.add('on')}
+function closeAll(){$$('.sheet.on,.drawer.on').forEach(e=>e.classList.remove('on'));$('#scrim').classList.remove('on')}
+$('#scrim').onclick=closeAll;$$('[data-close]').forEach(b=>b.onclick=closeAll);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+const VIEWS=['create','gallery','uploads','workflows','wf','batch','prompts'];
+let view='create';
+function go(v,keepScroll){
+  view=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  const tab=v==='wf'?'workflows':v==='batch'?'create':v;
+  $$('#bnav [data-go]').forEach(e=>e.classList.toggle('sel',e.dataset.go===tab));
+  $('#dock').style.display=v==='create'?'':'none';
+  const fab={prompts:['add','New prompt'],uploads:['add_photo_alternate','Upload']}[v];
+  $('#fab').classList.toggle('on',!!fab);if(fab){$('#fabIc').textContent=fab[0];$('#fabTx').textContent=fab[1]}
+  $('#runbar').classList.toggle('on',v==='wf'||v==='batch');
+  ({gallery:renderGallery,prompts:renderPrompts,uploads:renderUploads,workflows:renderWorkflows,batch:renderBatch,wf:renderRunBar})[v]?.();
+  if(!keepScroll)$('#main').scrollTop=v==='create'?$('#main').scrollHeight:0;
+  const h=v==='wf'&&curWF?'wf-'+curWF.id:v;if(location.hash!=='#'+h)history.replaceState(null,'','#'+h);
+  closeAll();
+}
+$$('#bnav [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$$('[data-dgo]').forEach(b=>b.onclick=()=>go(b.dataset.dgo));
+$$('[data-back]').forEach(b=>b.onclick=()=>go('create'));
+$('#dNew').onclick=()=>{newChat();go('create')};
+$('#menuBtn').onclick=()=>{renderRecent();$('#drawer').classList.add('on');$('#scrim').classList.add('on')};
+$('#newBtn').onclick=()=>{newChat();go('create')};
+$('#setBtn').onclick=()=>{fillSettings();openSheet('sh-set')};
+$('#fab').onclick=()=>view==='uploads'?$('#files').click():newPrompt('');
+
+/* ---------- images in ---------- */
+function readFile(f){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>shrink(fr.result,1536).then(r);fr.onerror=()=>r(null);fr.readAsDataURL(f)})}
+function shrink(d,max){return new Promise(res=>{const im=new Image();im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.9))};im.onerror=()=>res(d);im.src=d})}
+function dims(d){return new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r([1024,1024]);im.src=d})}
+function addUpload(img){const ex=U.find(u=>u.img===img);if(ex)return ex.id;const u={id:uid(),img,at:Date.now()};U.unshift(u);saveU();return u.id}
+const upImg=id=>(U.find(u=>u.id===id)||G.find(g=>g.id===id)||{}).img;
+let fileCb=null;
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const d=await readFile(f);if(d&&fileCb)fileCb(addUpload(d))};
+$('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){const d=await readFile(f);if(d)addUpload(d)}renderUploads();toast(fs.length+' image'+(fs.length>1?'s':'')+' uploaded')};
+function pickFile(cb){fileCb=cb;$('#file').click()}
+
+/* picker sheet: uploads / gallery */
+let pickCb=null,pickTab='Uploads';
+function openPicker(title,cb){pickCb=cb;$('#pickTitle').textContent=title;renderPicker();openSheet('sh-pick')}
+function renderPicker(){
+  $('#pickTabs').innerHTML=['Uploads','Gallery'].map(t=>`<button class="${t===pickTab?'sel':''}" data-pt="${t}">${t}</button>`).join('');
+  $$('[data-pt]').forEach(b=>b.onclick=()=>{pickTab=b.dataset.pt;renderPicker()});
+  const list=pickTab==='Uploads'?U:G;
+  $('#pickGrid').innerHTML=`<button class="addtile" id="pickNew"><span class="ms">add_a_photo</span>From phone</button>`+list.map(x=>`<button data-pk="${x.id}"><img src="${x.img}" alt="" loading="lazy"></button>`).join('');
+  $('#pickNew').onclick=()=>{const cb=pickCb;closeAll();pickFile(cb)};
+  $$('[data-pk]').forEach(b=>b.onclick=()=>{const id=b.dataset.pk;let uidd=id;if(pickTab==='Gallery')uidd=addUpload(G.find(g=>g.id===id).img);closeAll();pickCb(uidd)});
+}
+
+/* ---------- composer ---------- */
+const ta=$('#ta');
+function syncSend(){$('#send').classList.toggle('go',!!ta.value.trim()&&!busy);ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,140)+'px'}
+ta.oninput=syncSend;
+ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(hover:hover)').matches){e.preventDefault();submit()}};
+function setMode(m){mode=m;$('#modeTxt').textContent=m==='edit'?'Edit':'Create';$('#modeChip .ms').textContent=m==='edit'?'brush':'auto_awesome';
+  ta.placeholder=m==='edit'?(attach?'Describe the change you want':'Add an image, then describe the edit'):'Describe an image to create'}
+$('#modeChip').onclick=()=>{setMode(mode==='edit'?'create':'edit');if(mode==='edit'&&!attach)openPicker('Image to edit',setAttach)};
+$('#addBtn').onclick=()=>openPicker('Add image to edit',setAttach);
+function setAttach(id){attach=id;const a=$('#att'),img=id&&upImg(id);a.classList.toggle('on',!!img);
+  a.innerHTML=img?`<div><img src="${img}" alt="Image to edit"><button aria-label="Remove image" id="rmAtt"><span class="ms">close</span></button></div>`:'';
+  if(img){setMode('edit');$('#rmAtt').onclick=()=>{setAttach(null);setMode('create')}}else setMode(mode)}
+function renderAR(){$('#arTxt').textContent=S.ar;$('#ars').innerHTML=ARS.map(([k,w,h])=>`<button class="opt ${k===S.ar?'sel':''}" data-ar="${k}"><span style="width:${w>h?36:36*w/h}px;height:${h>w?36:36*h/w}px;border:2px solid var(--ink);border-radius:6px;flex:none"></span><b>${k}</b><span class="ms ck">check</span></button>`).join('');
+  $$('[data-ar]').forEach(b=>b.onclick=()=>{S.ar=b.dataset.ar;lsSet('lm_set',S);renderAR();closeAll()})}
+$('#arChip').onclick=()=>openSheet('sh-ar');
+$('#cntChip').onclick=()=>{S.count=S.count>=4?1:S.count*2;$('#cntTxt').textContent=S.count;lsSet('lm_set',S);toast(S.count+' image'+(S.count>1?'s':'')+' per prompt')};
+function renderModels(){$('#models').innerHTML=MODELS.map(m=>`<button class="opt ${m.id===S.model?'sel':''}" data-m="${m.id}"><span class="ms">${m.id==='demo'?'palette':'memory'}</span><span><b>${m.name}</b><small>${m.d}</small></span><span class="ms ck">check</span></button>`).join('');
+  $$('[data-m]').forEach(b=>b.onclick=()=>{S.model=b.dataset.m;lsSet('lm_set',S);renderModels();closeAll();if(S.model!=='demo'&&!S.ep){toast('Add your endpoint in Settings');fillSettings();openSheet('sh-set')}})}
+$('#modelBtn').onclick=()=>openSheet('sh-model');
+$('#send').onclick=submit;
+$('#libBtn').onclick=()=>openLib('ta');
+
+const SUG=[['Create a dreamy watercolor of a lighthouse at sunrise','palette'],['Put my face into a reference photo','face_retouching_natural','wf'],['Make 8 product shots at once','dynamic_feed','batch'],['Turn my photo into a vintage film still','brush','edit']];
+$('#sugg').innerHTML=SUG.map((s,i)=>`<button data-s="${i}">${esc(s[0])}<span class="ms">${s[1]}</span></button>`).join('');
+$$('[data-s]').forEach(b=>b.onclick=()=>{const s=SUG[b.dataset.s];
+  if(s[2]==='wf')return openWF('qwen-face');if(s[2]==='batch')return go('batch');
+  ta.value=s[0];syncSend();if(s[2]==='edit')openPicker('Image to edit',setAttach);else ta.focus()});
+
+/* ---------- chats ---------- */
+function newChat(){cur=null;$('#chat').innerHTML='';$('#intro').style.display='';setAttach(null);setMode('create')}
+function chatObj(first){if(!cur){cur={id:uid(),title:first.slice(0,40),msgs:[]};C.unshift(cur)}return cur}
+function persistChats(){C=C.slice(0,30);lsSet('lm_chats',C)}
+function renderRecent(){$('#rec').innerHTML=C.length?C.map(c=>`<button class="nav" data-c="${c.id}"><span class="ms" style="font-size:20px">chat_bubble</span><span>${esc(c.title)}</span></button>`).join(''):'<div class="dl" style="padding-top:4px">No chats yet</div>';
+  $$('[data-c]').forEach(b=>b.onclick=()=>{openChat(b.dataset.c);go('create')})}
+function openChat(id){cur=C.find(c=>c.id===id);if(!cur)return;$('#intro').style.display='none';$('#chat').innerHTML='';
+  cur.msgs.forEach(m=>m.r==='u'?addUser(m.t,m.ups||[]):addAI(m))}
+function addUser(t,ups){const d=document.createElement('div');d.className='msg u';const im=ups.map(upImg).filter(Boolean);
+  d.innerHTML=(im.length?`<div class="ths">${im.map(s=>`<img src="${s}" alt="Input image">`).join('')}</div>`:'')+`<div class="b">${esc(t)}</div>`;$('#chat').append(d);return d}
+function addAI(m){const d=document.createElement('div');d.className='msg a';
+  const gs=(m.gids||[]).map(id=>G.find(g=>g.id===id)).filter(Boolean);
+  d.innerHTML=`${SPARK}<div><p class="t">${esc(m.t||'')}</p>${gs.length?`<div class="res ${gs.length>1?'n2':''}">${gs.map(g=>`<button class="card" data-v="${g.id}"><img src="${g.img}" alt="${esc(g.prompt)}"></button>`).join('')}</div>
+  <div class="acts"><button class="ib" data-a="rec" aria-label="Recreate"><span class="ms">autorenew</span></button><button class="ib" data-a="edit" aria-label="Edit this image"><span class="ms">brush</span></button><button class="ib" data-a="bm" aria-label="Save prompt"><span class="ms">bookmark_add</span></button><button class="ib" data-a="copy" aria-label="Copy prompt"><span class="ms">content_copy</span></button></div>`:(m.err?`<p class="err">${esc(m.err)}</p>`:'')}</div>`;
+  d.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>openViewer(b.dataset.v));
+  const g=gs[0];d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if(a==='rec')openRecreate(g);if(a==='edit'){setAttach(addUpload(g.img));ta.focus()}if(a==='bm')newPrompt(g.prompt);if(a==='copy')copy(g.prompt)});
+  $('#chat').append(d);return d}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Prompt copied'),()=>toast('Copy not allowed here'))}
+function download(img){try{const a=document.createElement('a');a.href=img;a.download='lumen-'+Date.now()+'.jpg';document.body.append(a);a.click();a.remove();toast('Downloading…')}catch(e){toast('Long-press the image to save')}}
+
+/* run a set of jobs inside the chat as one answer */
+async function chatRun(text,ups,jobs,label){
+  if(busy)return toast('Wait for the current image');busy=true;syncSend();
+  $('#intro').style.display='none';const c=chatObj(text);
+  addUser(text,ups);c.msgs.push({r:'u',t:text,ups});
+  const [w,h]=[jobs[0].w,jobs[0].h];
+  const ph=document.createElement('div');ph.className='msg a';
+  ph.innerHTML=`${SPARK.replace('class="spark"','class="spark spin"')}<div><p class="t">${label}</p><div class="res ${jobs.length>1?'n2':''}">${jobs.map(()=>`<div class="card load" style="--ar:${w}/${h}">Working…</div>`).join('')}</div></div>`;
+  $('#chat').append(ph);$('#main').scrollTop=$('#main').scrollHeight;
+  const gids=[];let err='';
+  const cells=[...ph.querySelectorAll('.card')];
+  for(const [i,j] of jobs.entries()){j.onp=t=>{cells[i].textContent=t};try{gids.push((await runJob(j)).id)}catch(e){err=e.message;break}}
+  ph.remove();
+  const m={r:'a',t:gids.length?(jobs[0].mode==='create'?'Here’s what I made for you.':'Here’s your result.'):'Generation failed.',gids,err:err&&'Couldn’t generate: '+err};
+  c.msgs.push(m);addAI(m);persistChats();busy=false;syncSend();$('#main').scrollTop=$('#main').scrollHeight;
+}
+function submit(){
+  const t=ta.value.trim();if(!t||busy)return;
+  if(mode==='edit'&&!attach){toast('Add an image to edit first');openPicker('Image to edit',setAttach);return}
+  const [w,h]=sizeFor(S.ar),ups=mode==='edit'?[attach]:[];
+  const base={prompt:t,mode,inputs:ups,w,h,ar:S.ar,steps:+S.steps,cfg:+S.cfg,denoise:+S.str,neg:S.neg,seed:+S.seed};
+  const jobs=Array.from({length:S.count},(_,i)=>({...base,seed:base.seed>=0?base.seed+i:-1}));
+  ta.value='';const md=mode;setAttach(null);setMode('create');syncSend();
+  chatRun(t,ups,jobs,md==='edit'?'Editing your image…':'Creating your image…');
+}
+
+/* ---------- generation core: swap in your backend here ---------- */
+const auth=()=>S.key?{Authorization:'Bearer '+S.key}:{};
+async function runJob(j){
+  const seed=j.seed>=0?j.seed:rseed();
+  const imgs=(j.inputs||[]).map(upImg).filter(Boolean);
+  let {w,h}=j;
+  if(j.size==='match'&&imgs.length){const [rw,rh]=await dims(imgs[imgs.length-1]);const s=Math.sqrt(1048576/(rw*rh));w=Math.round(rw*s/16)*16;h=Math.round(rh*s/16)*16}
+  let img;
+  if(S.model==='demo'||!S.ep)img=await demoArt(j.prompt,imgs,w,h,seed);
+  else{
+    const body={prompt:j.prompt,negative_prompt:j.neg||'',mode:j.mode,workflow:j.wf||null,model:S.model,image:imgs[0]||null,images:imgs,width:w,height:h,
+      steps:j.steps,cfg:j.cfg,guidance:j.cfg,seed,strength:j.denoise,denoise:j.denoise,sampler:j.sampler||'euler',scheduler:j.scheduler||'simple'};
+    const r=await fetch(S.ep,{method:'POST',headers:{'Content-Type':'application/json',...auth(),'ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
+    let o=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(o.detail||o.error||('server replied '+r.status));
+    if(o.job_id){ // Lumen backend: poll the job (avoids tunnel time limits)
+      const ju=new URL('api/jobs/'+o.job_id,S.ep.replace(/api\/generate\/?$/,'')).href;
+      for(;;){await new Promise(z=>setTimeout(z,1500));
+        const jr=await fetch(ju,{headers:auth()});o=await jr.json().catch(()=>({}));
+        if(!jr.ok)throw new Error(o.detail||'lost the job');
+        if(o.status==='done')break;
+        if(o.status==='error'||o.status==='cancelled')throw new Error(o.message||o.status);
+        j.onp?.(o.progress!=null?`${o.message} · ${Math.round(o.progress*100)}%`:o.message)}}
+    let out=o.image||o.images?.[0]||o.output;if(!out)throw new Error(o.error||'no image in response');
+    if(!out.startsWith('data:'))out='data:image/png;base64,'+out;
+    img=await shrink(out,1536);
+  }
+  const g={id:uid(),img,prompt:j.prompt,mode:j.mode,wf:j.wf||null,src:j.src||null,inputs:j.inputs||[],w,h,ar:j.ar,size:j.size,steps:j.steps,cfg:j.cfg,denoise:j.denoise,neg:j.neg,sampler:j.sampler,scheduler:j.scheduler,seed,at:Date.now()};
+  G.unshift(g);saveG();return g;
+}
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+async function loadImg(s){const im=new Image();im.src=s;await im.decode();return im}
+function cover(x,im,X,Y,W,H){const r=Math.max(W/im.width,H/im.height);x.drawImage(im,X+(W-im.width*r)/2,Y+(H-im.height*r)/2,im.width*r,im.height*r)}
+function demoArt(prompt,imgs,w,h,seed){return new Promise(res=>setTimeout(async()=>{
+  const k=640/Math.max(w,h),W=Math.round(w*k),H=Math.round(h*k);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  let s=hash(prompt+seed);const rnd=()=>(s=Math.imul(s^s>>>15,2246822507)+(s>>>13)>>>0)/4294967296;
+  const hue=rnd()*360;
+  if(imgs.length){
+    cover(x,await loadImg(imgs[imgs.length-1]),0,0,W,H);
+    x.globalCompositeOperation='soft-light';x.fillStyle=`hsl(${hue} 70% 50%)`;x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
+    if(imgs.length>1){const r=Math.min(W,H)*.2,cx=W/2,cy=H*.3;x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();cover(x,await loadImg(imgs[0]),cx-r,cy-r,2*r,2*r);x.restore();
+      x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=3;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()}
+  }else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,`hsl(${hue} 60% 18%)`);g.addColorStop(1,`hsl(${(hue+60)%360} 55% 40%)`);x.fillStyle=g;x.fillRect(0,0,W,H);
+    for(let i=0;i<7;i++){const cx=rnd()*W,cy=rnd()*H,r=(.15+rnd()*.4)*Math.max(W,H);const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,`hsla(${(hue+rnd()*140)%360} 85% 65% / .8)`);rg.addColorStop(1,'transparent');x.fillStyle=rg;x.fillRect(0,0,W,H)}
+    x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.moveTo(0,H*.78);for(let i=0;i<=10;i++)x.lineTo(W*i/10,H*(.7+rnd()*.12));x.lineTo(W,H);x.lineTo(0,H);x.fill()}
+  x.fillStyle='rgba(255,255,255,.8)';x.font='500 14px Outfit,sans-serif';x.fillText(`demo · ${w}×${h} · seed ${seed}`,12,H-14);
+  res(cv.toDataURL('image/jpeg',.86))},900+Math.random()*700))}
+
+/* ---------- recreate ---------- */
+function openRecreate(src){recSrc=typeof src==='string'?{prompt:src}:src;recTw.clear();recSame=false;
+  $('#recText').value=recSrc.prompt;
+  $('#recSrc').innerHTML=recSrc.img?`<img src="${recSrc.img}" alt=""><div><b style="font-weight:500">From your ${recSrc.wf?'workflow':recSrc.mode==='edit'?'edit':'image'}</b><small style="display:block">${recSrc.w}×${recSrc.h}${recSrc.inputs?.length?' · '+recSrc.inputs.length+' input image(s) reused':''}</small></div>`:'<small>Recreate any prompt with fresh variations.</small>';
+  $('#recSeed').style.display=recSrc.seed!=null?'':'none';$('#recSeedTx').textContent=recSrc.seed!=null?'Seed '+recSrc.seed+' — closest to the original':'';
+  renderRec();openSheet('sh-rec')}
+function renderRec(){$('#recCount').textContent=recCount;$('#recSeed').classList.toggle('on',recSame);
+  $('#recTw').innerHTML=TWISTS.map(t=>`<button class="${recTw.has(t)?'sel':''}" data-tw="${t}">${t}</button>`).join('');
+  $$('[data-tw]').forEach(b=>b.onclick=()=>{const t=b.dataset.tw;recTw.has(t)?recTw.delete(t):recTw.add(t);renderRec()})}
+$$('[data-rc]').forEach(b=>b.onclick=()=>{recCount=clamp(recCount+ +b.dataset.rc,1,4);renderRec()});
+$('#recSeed').onclick=()=>{recSame=!recSame;renderRec()};
+$('#recGo').onclick=()=>{const s=recSrc;let p=$('#recText').value.trim();if(!p)return;
+  if(recTw.size)p+='. '+[...recTw].join(', ')+'.';
+  const [dw,dh]=sizeFor(s.ar||S.ar);
+  const base={prompt:p,mode:s.mode||'create',wf:s.wf,inputs:(s.inputs||[]).filter(upImg),w:s.w||dw,h:s.h||dh,ar:s.ar||S.ar,size:s.size,steps:s.steps??+S.steps,cfg:s.cfg??+S.cfg,denoise:s.denoise??+S.str,neg:s.neg??S.neg,sampler:s.sampler,scheduler:s.scheduler,src:s.id||null};
+  if(base.mode!=='create'&&!base.inputs.length)base.mode='create';
+  const jobs=Array.from({length:recCount},(_,i)=>({...base,seed:recSame?s.seed+i:-1}));
+  closeAll();go('create');chatRun('Recreate: '+p,base.inputs,jobs,'Recreating '+recCount+' variation'+(recCount>1?'s':'')+'…')};
+
+/* ---------- gallery ---------- */
+function renderGallery(){
+  const F=['All','Created','Edited','Workflows','Batch','Recreated'];
+  $('#gFilter').innerHTML=F.map(f=>`<button class="${f===gF?'sel':''}" data-gf="${f}">${f}</button>`).join('');
+  $$('[data-gf]').forEach(b=>b.onclick=()=>{gF=b.dataset.gf;renderGallery()});
+  const ok=g=>({All:1,Created:g.mode==='create'&&!g.wf,Edited:g.mode==='edit',Workflows:!!g.wf&&g.wf!=='batch',Batch:g.wf==='batch',Recreated:!!g.src})[gF];
+  const list=G.filter(ok);
+  $('#grid').style.columns=list.length?'':'auto';
+  $('#grid').innerHTML=list.length?list.map(g=>`<button data-g="${g.id}"><img src="${g.img}" alt="${esc(g.prompt)}" loading="lazy">${g.wf?`<span class="tag">${g.wf==='batch'?'Batch':esc((WF.find(w=>w.id===g.wf)||{}).name||'Workflow')}</span>`:g.mode==='edit'?'<span class="tag">Edited</span>':''}</button>`).join('')
+    :`<div class="empty"><span class="ms">photo_library</span>Images you create will appear here.</div>`;
+  $$('[data-g]').forEach(b=>b.onclick=()=>openViewer(b.dataset.g));
+}
+function openViewer(id){viewing=G.find(g=>g.id===id);if(!viewing)return;$('#vImg').src=viewing.img;$('#vImg').alt=viewing.prompt;
+  $('#vTxt').textContent=`${viewing.prompt} · ${viewing.w}×${viewing.h} · seed ${viewing.seed}`;openSheet('sh-view')}
+$('#vRec').onclick=()=>openRecreate(viewing);
+$('#vUse').onclick=()=>{ta.value=viewing.prompt;go('create');syncSend()};
+$('#vEdit').onclick=()=>{const i=addUpload(viewing.img);go('create');setAttach(i);ta.focus()};
+$('#vSave').onclick=()=>newPrompt(viewing.prompt);
+$('#vDl').onclick=()=>download(viewing.img);
+$('#vDel').onclick=()=>{G=G.filter(g=>g!==viewing);saveG();closeAll();renderGallery();toast('Deleted')};
+
+/* ---------- uploads ---------- */
+function renderUploads(){
+  $('#upBar').hidden=!upSel;$('#upSelBtn').hidden=!!upSel||!U.length;
+  if(upSel)$('#upCount').textContent=upSel.size+' selected';
+  $('#upGrid').innerHTML=(upSel?'':`<button class="addtile" id="upAdd"><span class="ms">add_photo_alternate</span>Upload</button>`)+U.map(u=>`<button data-u="${u.id}" class="${upSel?.has(u.id)?'sel':''}"><img src="${u.img}" alt="Uploaded image" loading="lazy"></button>`).join('');
+  if(!U.length)$('#upGrid').insertAdjacentHTML('afterend','');
+  $('#upAdd')&&($('#upAdd').onclick=()=>$('#files').click());
+  $$('[data-u]').forEach(b=>b.onclick=()=>{const id=b.dataset.u;if(upSel){upSel.has(id)?upSel.delete(id):upSel.add(id);renderUploads()}else{upView=id;$('#uImg').src=upImg(id);openSheet('sh-up')}});
+}
+$('#upSelBtn').onclick=()=>{upSel=new Set();renderUploads()};
+$('#upDone').onclick=()=>{upSel=null;renderUploads()};
+$('#upDel').onclick=()=>{if(!upSel.size)return;U=U.filter(u=>!upSel.has(u.id));saveU();toast(upSel.size+' deleted');upSel=null;renderUploads()};
+$('#uEdit').onclick=()=>{go('create');setAttach(upView);ta.focus()};
+$('#uWf').onclick=()=>{const id=upView;openWF('qwen-face');wfImgs[0]=id;renderWF();toast('Added as headshot')};
+$('#uDel').onclick=()=>{U=U.filter(u=>u.id!==upView);saveU();closeAll();renderUploads()};
+
+/* ---------- workflows ---------- */
+function renderWorkflows(){
+  $('#wfGrid').innerHTML=WF.map((w,i)=>`<button class="wfc ${w.ready?'':'soon'} ${i===0?'feat':''}" data-wf="${w.id}"><span class="ic" style="--g:${w.g}"><span class="ms">${w.icon}</span></span>${w.ready?'':'<span class="pill2">Soon</span>'}<span><b>${w.name}</b><br><small>${w.sub}</small></span></button>`).join('');
+  $$('[data-wf]').forEach(b=>b.onclick=()=>{const w=WF.find(x=>x.id===b.dataset.wf);w.ready?openWF(w.id):toast(w.name+' is coming soon')});
+}
+const wst=()=>WS[curWF.id];
+function openWF(id){curWF=WF.find(w=>w.id===id);if(!curWF?.ready)return;
+  if(!WS[id])WS[id]={...curWF.d,prompt:curWF.prompt};wfImgs={};renderWF();$('#wfOut').innerHTML='';go('wf')}
+$('#wfBack').onclick=()=>go('workflows');
+$('#wfReset').onclick=()=>{WS[curWF.id]={...curWF.d,prompt:curWF.prompt};lsSet('lm_wfs',WS);renderWF();toast('Reset to defaults')};
+function stepper(k,label,min,max,step,hint){const v=wst()[k];return `<div class="ctl" data-k="${k}" data-min="${min}" data-max="${max}" data-step="${step}"><div class="ctlh"><span>${label}${hint?`<small>${hint}</small>`:''}</span><div class="stp"><button data-d="-1" aria-label="Decrease ${label}">−</button><output>${v}</output><button data-d="1" aria-label="Increase ${label}">+</button></div></div><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${label}"></div>`}
+function renderWF(){
+  const w=curWF,s=wst();$('#wfName').textContent=w.name;$('#wfSub').textContent=w.sub;
+  const slot=(sl,i)=>{const img=upImg(wfImgs[i]);return img?`<button class="slot f" data-slot="${i}"><span class="lbl">${i+1} · ${sl.label}</span><img src="${img}" alt="${sl.label}"><span class="x" data-rm="${i}" role="button" aria-label="Remove"><span class="ms">close</span></span></button>`
+    :`<button class="slot" data-slot="${i}"><span class="ms" style="font-size:32px">${i===0&&w.id==='qwen-face'?'face':'add_photo_alternate'}</span><b>${i+1} · ${sl.label}</b>${sl.hint}</button>`};
+  const two=w.slots.length===2;
+  $('#wfBody').innerHTML=`
+  <div class="card2"><div class="lb"><span class="n">1</span>Images<small>Tap to add</small></div>
+    <div class="slots ${two?'':'one'}">${slot(w.slots[0],0)}${two?`<button class="swap" id="wfSwap" aria-label="Swap images"><span class="ms">swap_horiz</span></button>${slot(w.slots[1],1)}`:''}</div></div>
+  <div class="card2"><div class="lb"><span class="n">2</span>Prompt<small>Image 1 = ${w.slots[0].label.toLowerCase()}</small></div>
+    <textarea class="wta" id="wfPrompt">${esc(s.prompt)}</textarea>
+    <div class="snips">${w.snips.map((t,i)=>`<button data-sn="${i}"><span class="ms">add</span>${esc(t)}</button>`).join('')}<button id="wfLib"><span class="ms">bookmark</span>Saved</button></div></div>
+  <div class="card2"><div class="lb"><span class="n">3</span>Settings</div>
+    <div class="seg" style="margin-bottom:6px">${PRESETS.map(([n,p])=>`<button data-pre="${n}" class="${s.steps===p.steps&&s.cfg===p.cfg?'sel':''}">${n}</button>`).join('')}</div>
+    ${stepper('steps','Steps',1,80,1,'More = finer detail, slower')}
+    ${stepper('cfg','CFG',1,10,.1,'How strictly it follows the prompt')}
+    <div style="font-size:15px;margin:12px 2px 8px">Canvas size</div>
+    <div class="seg" style="margin-bottom:4px">${CANVAS.map(c=>`<button data-cv="${c[0]}" class="${s.size===c[0]?'sel':''}">${c[2]?`${c[0]} <span style="opacity:.6">${c[1]}×${c[2]}</span>`:c[1]}</button>`).join('')}</div>
+    <div class="sz">${['w','h'].map(k=>`<label class="${s.size==='custom'?'':'off'}">${k==='w'?'W':'H'}<span class="stp"><button data-sz="${k}" data-d="-1" aria-label="Smaller">−</button><input id="wf_${k}" type="number" inputmode="numeric" step="16" value="${s.size==='match'?'':s[k]}" placeholder="auto"><button data-sz="${k}" data-d="1" aria-label="Larger">+</button></span></label>`).join('')}</div>
+    ${stepper('count','Images',1,4,1)}
+    <div class="ctl"><div class="ctlh"><span>Seed<small>${s.rand?'New random seed every image':'Fixed — same seed gives same result'}</small></span></div>
+      <div class="seed" style="margin-top:8px"><input id="wfSeed" type="number" inputmode="numeric" value="${s.rand?'':s.seed}" placeholder="Random" aria-label="Seed"><button class="ib" id="wfDice" aria-label="Random seed"><span class="ms">casino</span></button><button class="chip ${s.rand?'sel':''}" id="wfRand"><span class="ms">shuffle</span>Random</button></div></div>
+    <details class="adv"><summary><span class="ms">tune</span>Advanced<span class="ms">expand_more</span></summary>
+      ${stepper('denoise','Denoise',0,1,.05,'1 = full change, lower keeps more of the original')}
+      <div class="two" style="margin-top:8px"><label class="f"><span>Sampler</span><select id="wfSampler">${SAMPLERS.map(x=>`<option ${x===s.sampler?'selected':''}>${x}</option>`).join('')}</select></label>
+      <label class="f"><span>Scheduler</span><select id="wfSched">${SCHED.map(x=>`<option ${x===s.scheduler?'selected':''}>${x}</option>`).join('')}</select></label></div>
+      <label class="f"><span>Negative prompt</span><textarea id="wfNeg" rows="2">${esc(s.neg)}</textarea></label>
+    </details></div>`;
+  bindWF();renderRunBar();
+}
+const saveWS=()=>lsSet('lm_wfs',WS);
+function bindWF(){const s=wst();
+  $$('[data-slot]').forEach(b=>b.onclick=e=>{const i=+b.dataset.slot;if(e.target.closest('[data-rm]')){delete wfImgs[i];renderWF();return}
+    openPicker(`${i+1} · ${curWF.slots[i].label}`,id=>{wfImgs[i]=id;renderWF()})});
+  $('#wfSwap')&&($('#wfSwap').onclick=()=>{wfImgs={0:wfImgs[1],1:wfImgs[0]};renderWF()});
+  $('#wfPrompt').oninput=e=>{s.prompt=e.target.value;saveWS()};
+  $$('[data-sn]').forEach(b=>b.onclick=()=>{const t=curWF.snips[b.dataset.sn],p=$('#wfPrompt');p.value=(p.value.trim().replace(/[.,]?$/,'')+(p.value.trim()?'. ':'')+t+'.');s.prompt=p.value;saveWS();toast('Added to prompt')});
+  $('#wfLib').onclick=()=>openLib('wf');
+  $$('[data-pre]').forEach(b=>b.onclick=()=>{Object.assign(s,PRESETS.find(p=>p[0]===b.dataset.pre)[1]);saveWS();renderWF()});
+  $$('#wfBody .ctl[data-k]').forEach(c=>{const k=c.dataset.k,min=+c.dataset.min,max=+c.dataset.max,st=+c.dataset.step,r=c.querySelector('input'),o=c.querySelector('output');
+    const set=v=>{v=Math.round(clamp(v,min,max)/st)*st;v=+v.toFixed(2);s[k]=v;o.textContent=v;r.value=v;saveWS();$$('[data-pre]').forEach(b=>{const p=PRESETS.find(x=>x[0]===b.dataset.pre)[1];b.classList.toggle('sel',s.steps===p.steps&&s.cfg===p.cfg)});renderRunBar()};
+    r.oninput=()=>set(+r.value);c.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>set(s[k]+ +b.dataset.d*st))});
+  $$('[data-cv]').forEach(b=>b.onclick=()=>{const c=CANVAS.find(x=>x[0]===b.dataset.cv);s.size=c[0];if(c[2]){s.w=c[1];s.h=c[2]}saveWS();renderWF()});
+  ['w','h'].forEach(k=>{$('#wf_'+k).onchange=e=>{s[k]=clamp(Math.round((+e.target.value||1024)/16)*16,256,2048);e.target.value=s[k];saveWS()}});
+  $$('[data-sz]').forEach(b=>b.onclick=()=>{const k=b.dataset.sz;s[k]=clamp(s[k]+ +b.dataset.d*64,256,2048);$('#wf_'+k).value=s[k];saveWS()});
+  $('#wfSeed').onchange=e=>{const v=parseInt(e.target.value);if(isNaN(v)){s.rand=1}else{s.seed=Math.max(0,v);s.rand=0}saveWS();renderWF()};
+  $('#wfDice').onclick=()=>{s.seed=rseed();s.rand=0;saveWS();renderWF()};
+  $('#wfRand').onclick=()=>{s.rand=s.rand?0:1;if(!s.rand&&s.seed<0)s.seed=rseed();saveWS();renderWF()};
+  $('#wfSampler').onchange=e=>{s.sampler=e.target.value;saveWS()};$('#wfSched').onchange=e=>{s.scheduler=e.target.value;saveWS()};
+  $('#wfNeg').oninput=e=>{s.neg=e.target.value;saveWS()};
+}
+function renderRunBar(){const b=$('#runBtn');
+  if(view==='batch'){const n=batchLines().length*bCount;
+    b.className='big'+(BQ.running?' stop':'');b.disabled=!BQ.running&&!n;
+    b.innerHTML=BQ.running?'<span class="ms">stop_circle</span>Stop batch':`<span class="ms">dynamic_feed</span>Start batch · ${n} image${n===1?'':'s'}`;return}
+  if(!curWF)return;const s=wst(),need=curWF.slots.length,have=curWF.slots.filter((_,i)=>upImg(wfImgs[i])).length;
+  b.className='big';b.disabled=busy;
+  b.innerHTML=have<need?`<span class="ms">add_photo_alternate</span>Add ${need-have} more image${need-have>1?'s':''}`:`<span class="ms">auto_awesome</span>Generate ${s.count} image${s.count>1?'s':''}`;
+}
+$('#runBtn').onclick=()=>view==='batch'?(BQ.running?(BQ.stop=true,toast('Stopping after current image')):startBatch()):runWF();
+async function runWF(){
+  const w=curWF,s=wst();const miss=w.slots.findIndex((_,i)=>!upImg(wfImgs[i]));
+  if(miss>=0)return openPicker(`${miss+1} · ${w.slots[miss].label}`,id=>{wfImgs[miss]=id;renderWF()});
+  if(!s.prompt.trim())return $('#wfPrompt').focus();
+  busy=true;renderRunBar();
+  const inputs=w.slots.map((_,i)=>wfImgs[i]);
+  const base={prompt:s.prompt.trim(),mode:'edit',wf:w.id,inputs,size:s.size,w:s.w,h:s.h,steps:s.steps,cfg:s.cfg,denoise:s.denoise,neg:s.neg,sampler:s.sampler,scheduler:s.scheduler};
+  const out=$('#wfOut');out.innerHTML=`<div class="qhead"><b>Results</b></div><div class="res ${s.count>1?'n2':''}" id="wfRes">${Array.from({length:s.count},()=>`<div class="card load" style="--ar:${s.size==='match'?'3/4':s.w+'/'+s.h}">Generating…</div>`).join('')}</div>`;
+  toEl(out);
+  const cells=[...$('#wfRes').children];
+  for(let i=0;i<s.count;i++){
+    try{const g=await runJob({...base,seed:s.rand?-1:s.seed+i,onp:t=>{cells[i].textContent=t}});const b=document.createElement('button');b.className='card';b.innerHTML=`<img src="${g.img}" alt="Result">`;b.onclick=()=>openViewer(g.id);cells[i].replaceWith(b)}
+    catch(e){cells[i].outerHTML=`<p class="err">Failed: ${esc(e.message)}</p>`;break}}
+  busy=false;renderRunBar();toast('Saved to Gallery');
+}
+
+/* ---------- batch ---------- */
+const batchLines=()=>$('#bText').value.split('\n').map(l=>l.trim()).filter(Boolean);
+function renderBatch(){$('#bCount').textContent=bCount;
+  $('#bAr').innerHTML=ARS.map(a=>`<button class="${a[0]===bAr?'sel':''}" data-bar="${a[0]}">${a[0]}</button>`).join('');
+  $$('[data-bar]').forEach(b=>b.onclick=()=>{bAr=b.dataset.bar;renderBatch()});
+  const n=batchLines().length;$('#bLines').textContent=n+' prompt'+(n===1?'':'s');renderRunBar();renderQueue()}
+$('#bText').oninput=()=>{lsSet('lm_btext',$('#bText').value);renderBatch()};
+$$('[data-bc]').forEach(b=>b.onclick=()=>{bCount=clamp(bCount+ +b.dataset.bc,1,4);renderBatch()});
+$('#bFromLib').onclick=()=>openLib('batch');
+$('#bClear').onclick=()=>{$('#bText').value='';lsSet('lm_btext','');renderBatch()};
+function renderQueue(){const q=BQ.jobs;if(!q.length){$('#bQueue').innerHTML='';return}
+  const done=q.filter(j=>j.st!=='wait'&&j.st!=='run').length;
+  $('#bQueue').innerHTML=`<div class="qhead"><b>Queue · ${done}/${q.length}</b>${!BQ.running?'<button class="chip" id="bQClear"><span class="ms">clear_all</span>Clear</button>':''}</div><div class="prog"><i style="width:${done/q.length*100}%"></i></div>`+
+   q.map((j,i)=>`<div class="qi"><div class="q ${j.st==='run'?'load':''}">${j.g?`<img src="${j.g.img}" alt="">`:`<span class="ms">${j.st==='err'?'error':j.st==='skip'?'block':j.st==='run'?'':'schedule'}</span>`}</div><p>${esc(j.prompt)}<small>${{wait:'Waiting',run:esc(j.msg||'Generating…'),ok:'Done · seed '+(j.g?.seed??''),err:'Failed: '+esc(j.err||''),skip:'Stopped'}[j.st]}</small></p>${j.g?`<button class="ib" data-qv="${i}" aria-label="Open"><span class="ms">open_in_full</span></button>`:''}</div>`).join('');
+  $('#bQClear')&&($('#bQClear').onclick=()=>{BQ.jobs=[];renderQueue()});
+  $$('[data-qv]').forEach(b=>b.onclick=()=>openViewer(BQ.jobs[b.dataset.qv].g.id));
+}
+async function startBatch(){
+  const lines=batchLines();if(!lines.length)return;
+  const suf=$('#bSuffix').value.trim(),[w,h]=sizeFor(bAr);
+  BQ={jobs:[],running:true,stop:false};
+  lines.forEach(l=>{for(let i=0;i<bCount;i++)BQ.jobs.push({prompt:suf?`${l}, ${suf}`:l,mode:'create',wf:'batch',inputs:[],w,h,ar:bAr,steps:+S.steps,cfg:+S.cfg,neg:S.neg,seed:-1,st:'wait'})});
+  renderRunBar();renderQueue();toEl($('#bQueue'));
+  for(const j of BQ.jobs){if(BQ.stop){j.st='skip';continue}
+    j.st='run';renderQueue();j.onp=t=>{j.msg=t;renderQueue()};try{j.g=await runJob(j);j.st='ok'}catch(e){j.st='err';j.err=e.message}renderQueue()}
+  const ok=BQ.jobs.filter(j=>j.st==='ok').length;BQ.running=false;renderRunBar();renderQueue();toast(ok+' images saved to Gallery');
+}
+
+/* ---------- prompts ---------- */
+const cats=()=>[...new Set(P.map(p=>p.c).filter(Boolean))];
+function renderPrompts(){
+  $('#pFilter').innerHTML=['All',...cats()].map(f=>`<button class="${f===pF?'sel':''}" data-pf="${esc(f)}">${esc(f)}</button>`).join('');
+  $$('[data-pf]').forEach(b=>b.onclick=()=>{pF=b.dataset.pf;renderPrompts()});
+  const q=$('#pq').value.toLowerCase();
+  const list=P.filter(p=>(pF==='All'||p.c===pF)&&(p.t+' '+p.x).toLowerCase().includes(q));
+  $('#plist').innerHTML=list.length?list.map(p=>`<div class="pc"><h3>${esc(p.t)}${p.c?`<small>${esc(p.c)}</small>`:''}</h3><p>${esc(p.x)}</p>
+   <div class="acts"><button class="ib" data-pe="${p.id}" aria-label="Edit prompt"><span class="ms">edit</span></button><button class="ib" data-pc="${p.id}" aria-label="Copy prompt"><span class="ms">content_copy</span></button><button class="ib" data-pr="${p.id}" aria-label="Recreate"><span class="ms">autorenew</span></button><button class="ib" data-pd="${p.id}" aria-label="Delete prompt"><span class="ms">delete</span></button><button class="use" data-pu="${p.id}">Use</button></div></div>`).join('')
+   :`<div class="empty"><span class="ms">bookmarks</span>${q?'No prompts match your search.':'Save prompts you love and reuse them anytime.'}</div>`;
+  const f=id=>P.find(p=>p.id===id);
+  $$('[data-pu]').forEach(b=>b.onclick=()=>usePrompt(f(b.dataset.pu)));
+  $$('[data-pc]').forEach(b=>b.onclick=()=>copy(f(b.dataset.pc).x));
+  $$('[data-pr]').forEach(b=>b.onclick=()=>openRecreate(f(b.dataset.pr).x));
+  $$('[data-pe]').forEach(b=>b.onclick=()=>newPrompt(null,f(b.dataset.pe)));
+  $$('[data-pd]').forEach(b=>b.onclick=()=>{P=P.filter(p=>p.id!==b.dataset.pd);lsSet('lm_prm',P);renderPrompts();toast('Prompt deleted')});
+}
+function usePrompt(p){ta.value=p.x;go('create');syncSend();if(p.c==='Edit'&&!attach)openPicker('Image to edit',setAttach);else ta.focus()}
+$('#pq').oninput=renderPrompts;
+function newPrompt(text,p){editing=p||null;$('#pTitle').textContent=p?'Edit prompt':'New prompt';
+  $('#pName').value=p?p.t:(text?text.split(/\s+/).slice(0,4).join(' '):'');$('#pText').value=p?p.x:(text||'');$('#pTag').value=p?p.c:'';
+  $('#tags').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');openSheet('sh-prompt')}
+$('#pSave').onclick=()=>{const x=$('#pText').value.trim();if(!x){$('#pText').focus();return}
+  const o={t:$('#pName').value.trim()||x.slice(0,30),x,c:$('#pTag').value.trim()};
+  if(editing)Object.assign(editing,o);else P.unshift({id:uid(),...o});lsSet('lm_prm',P);closeAll();if(view==='prompts')renderPrompts();toast('Prompt saved')};
+function openLib(target){libTarget=target;$('#libList').innerHTML=P.length?P.map(p=>`<button class="opt" data-l="${p.id}"><span class="ms">bookmark</span><span><b>${esc(p.t)}</b><small>${esc(p.x.slice(0,80))}${p.x.length>80?'…':''}</small></span></button>`).join(''):'<p class="note">No saved prompts yet.</p>';
+  $$('[data-l]').forEach(b=>b.onclick=()=>{const p=P.find(x=>x.id===b.dataset.l);closeAll();
+    if(libTarget==='batch'){const t=$('#bText');t.value=(t.value.trim()?t.value.trim()+'\n':'')+p.x;lsSet('lm_btext',t.value);renderBatch()}
+    else if(libTarget==='wf'){wst().prompt=p.x;saveWS();renderWF()}
+    else{ta.value=p.x;if(p.c==='Edit')setMode('edit');syncSend();ta.focus()}});openSheet('sh-lib')}
+
+/* ---------- settings ---------- */
+function fillSettings(){$('#sEp').value=S.ep;$('#sKey').value=S.key;$('#sNeg').value=S.neg;$('#sSteps').value=S.steps;$('#sCfg').value=S.cfg;$('#sSeed').value=S.seed;$('#sStr').value=S.str}
+$('#saveSet').onclick=()=>{const n=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
+  Object.assign(S,{ep:$('#sEp').value.trim(),key:$('#sKey').value,neg:$('#sNeg').value,steps:n('#sSteps',30),cfg:n('#sCfg',7),seed:n('#sSeed',-1),str:n('#sStr',.6)});
+  if(S.ep&&S.model==='demo')S.model='custom';lsSet('lm_set',S);renderModels();closeAll();toast('Settings saved')};
+$('#clearAll').onclick=()=>{const b=$('#clearAll');if(b.dataset.c){G=[];U=[];C=[];saveG();saveU();persistChats();newChat();closeAll();toast('Gallery, uploads and chats cleared');delete b.dataset.c;b.textContent='Clear data'}
+  else{b.dataset.c=1;b.textContent='Tap again to confirm'}};
+
+/* ---------- boot ---------- */
+renderAR();renderModels();$('#cntTxt').textContent=S.count;$('#bText').value=lsGet('lm_btext','');syncSend();
+function route(){const h=location.hash.slice(1);if(h.startsWith('wf-')){openWF(h.slice(3));if(curWF)return}go(VIEWS.includes(h)&&h!=='wf'?h:'create')}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==(view==='wf'&&curWF?'wf-'+curWF.id:view))route()});
+DB.open().then(async()=>{G=await DB.get('gal',[]);U=await DB.get('up',[]);route();connectBackend()});
+/* served by the Lumen backend? connect automatically */
+function connectBackend(){if(/^https?:$/.test(location.protocol))fetch('api/health').then(r=>r.ok?r.json():null).then(h=>{if(!h?.lumen)return;
+  const ep=new URL('api/generate',location.href).href;if(S.ep!==ep||S.model==='demo'){S.ep=ep;S.model='qwen';if(S.cfg===7)S.cfg=4;if(S.str===.6)S.str=1;if(S.steps===30)S.steps=40;lsSet('lm_set',S);renderModels()}
+  toast(h.comfy?'Connected to Qwen backend':'Backend found — ComfyUI is still starting');
+  if(h.auth_required&&!S.key){fillSettings();openSheet('sh-set');toast('Enter the password in API key')}}).catch(()=>{})}
+route();
+}
+</script>
+</body>
+</html>

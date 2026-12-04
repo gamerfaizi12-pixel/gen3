@@ -1,0 +1,7 @@
+fastapi>=0.110
+uvicorn>=0.29
+requests>=2.31
+websocket-client>=1.7
+pillow>=10.0
+huggingface_hub>=0.34
+hf_xet>=1.1

@@ -1,0 +1,32 @@
+{
+  "_note": "Files Lumen downloads. 'path' is tried first; if Hugging Face renamed it, the first file matching 'glob' (fp8 preferred) is used instead.",
+  "folders": {
+    "edit_unet": "diffusion_models",
+    "t2i_unet": "diffusion_models",
+    "clip": "text_encoders",
+    "vae": "vae",
+    "lightning4": "loras",
+    "lightning8": "loras",
+    "t2i_lightning8": "loras"
+  },
+  "shared": {
+    "clip": {"repo": "Comfy-Org/Qwen-Image_ComfyUI", "path": "split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors", "glob": "split_files/text_encoders/qwen_2.5_vl_7b*.safetensors"},
+    "vae":  {"repo": "Comfy-Org/Qwen-Image_ComfyUI", "path": "split_files/vae/qwen_image_vae.safetensors", "glob": "split_files/vae/qwen_image_vae*.safetensors"}
+  },
+  "versions": {
+    "2509": {
+      "edit_unet":  {"repo": "Comfy-Org/Qwen-Image-Edit_ComfyUI", "path": "split_files/diffusion_models/qwen_image_edit_2509_fp8_e4m3fn.safetensors", "glob": "split_files/diffusion_models/qwen_image_edit_2509*.safetensors"},
+      "lightning4": {"repo": "lightx2v/Qwen-Image-Lightning", "path": "Qwen-Image-Edit-2509/Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors", "glob": "Qwen-Image-Edit-2509/*4steps*.safetensors"},
+      "lightning8": {"repo": "lightx2v/Qwen-Image-Lightning", "path": "Qwen-Image-Edit-2509/Qwen-Image-Edit-2509-Lightning-8steps-V1.0-bf16.safetensors", "glob": "Qwen-Image-Edit-2509/*8steps*.safetensors"}
+    },
+    "2511": {
+      "edit_unet":  {"repo": "Comfy-Org/Qwen-Image-Edit_ComfyUI", "path": "split_files/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors", "glob": "split_files/diffusion_models/qwen_image_edit_2511*.safetensors"},
+      "lightning4": {"repo": "lightx2v/Qwen-Image-Edit-2511-Lightning", "path": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", "glob": "*4steps*.safetensors"},
+      "lightning8": {"repo": "lightx2v/Qwen-Image-Edit-2511-Lightning", "path": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors", "glob": "*8steps*.safetensors"}
+    }
+  },
+  "t2i": {
+    "t2i_unet":       {"repo": "Comfy-Org/Qwen-Image_ComfyUI", "path": "split_files/diffusion_models/qwen_image_fp8_e4m3fn.safetensors", "glob": "split_files/diffusion_models/qwen_image_*fp8*.safetensors"},
+    "t2i_lightning8": {"repo": "lightx2v/Qwen-Image-Lightning", "path": "Qwen-Image-Lightning-8steps-V1.1.safetensors", "glob": "Qwen-Image-Lightning-8steps-*.safetensors"}
+  }
+}
